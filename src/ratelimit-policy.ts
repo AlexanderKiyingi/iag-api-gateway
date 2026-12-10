@@ -18,6 +18,9 @@ export const SENSITIVE_AUTH_PATHS = [
   "/api/v1/authentication/v1/service/provision-user",
   "/api/v1/authentication/v1/tokens",
   "/api/v1/authentication/v1/share-tokens",
+  // Two-factor enrolment and management: secrets and recovery codes.
+  "/api/v1/authentication/v1/auth/mfa",
+  "/api/v1/authentication/v1/users/me/mfa",
 ];
 
 /** Public share surfaces: no sign-in, a URL as the credential. */
