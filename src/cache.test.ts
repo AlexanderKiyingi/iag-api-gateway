@@ -112,6 +112,16 @@ describe("no-store paths", () => {
     assert.equal(isNoStorePath("/api/v1/authentication/oauth/token/introspect"), true);
     assert.equal(isNoStorePath("/api/v1/authentication/oauth/tokeninfo"), false);
   });
+
+  it("never stores two-factor secrets or recovery codes", () => {
+    for (const path of [
+      "/api/v1/authentication/v1/auth/mfa/setup",
+      "/api/v1/authentication/v1/users/me/mfa",
+      "/api/v1/authentication/v1/users/me/mfa/recovery-codes",
+    ]) {
+      assert.equal(isNoStorePath(path), true, path);
+    }
+  });
 });
 
 describe("appendVary", () => {

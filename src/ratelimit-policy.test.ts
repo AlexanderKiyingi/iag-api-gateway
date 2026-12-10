@@ -20,6 +20,8 @@ test("signed-in and auth traffic keep their budgets", () => {
   assert.equal(rateLimitKey("/api/v1/quality-control/api/v1/samples", "1.2.3.4"), "1.2.3.4");
   assert.equal(bucketFor("/api/v1/authentication/oauth/token"), "oauth");
   assert.equal(bucketFor("/api/v1/authentication/v1/share-tokens"), "sensitive");
+  assert.equal(bucketFor("/api/v1/authentication/v1/auth/mfa/confirm"), "sensitive");
+  assert.equal(bucketFor("/api/v1/authentication/v1/users/me/mfa/totp/setup"), "sensitive");
   // A path that merely starts with the same letters is not a share surface.
   assert.equal(bucketFor("/api/v1/traceability/publication"), "default");
 });
