@@ -71,6 +71,11 @@ export const routePolicies: RoutePolicy[] = [
   // identically for unknown addresses, so neither enumerates accounts.
   { prefix: "/api/v1/authentication/v1/auth/verify-email", public: true },
   { prefix: "/api/v1/authentication/v1/auth/resend-verification", public: true },
+  // Forced two-factor enrolment happens mid sign-in, before the user has a
+  // session: the request carries the short-lived mfaToken a correct password
+  // earned, and the auth service checks it. (Signed-in two-factor management
+  // is /v1/users/me/mfa, which stays under the authenticated rule below.)
+  { prefix: "/api/v1/authentication/v1/auth/mfa", public: true },
   { prefix: "/api/v1/authentication/v1/admin", requireAdmin: true },
   { prefix: "/api/v1/authentication/v1", authenticated: true },
   { prefix: "/api/v1/accounts/v1/admin", requireAdmin: true },

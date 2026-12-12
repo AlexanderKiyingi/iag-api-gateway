@@ -27,6 +27,19 @@ describe("gateway policies", () => {
     }
   });
 
+  it("lets forced two-factor enrolment through without a session, and nothing else", () => {
+    // Mid sign-in: the mfaToken in the body is the credential.
+    for (const path of ["/api/v1/authentication/v1/auth/mfa/setup", "/api/v1/authentication/v1/auth/mfa/confirm"]) {
+      assert.equal(matchPolicy(path, "POST")?.public, true, path);
+    }
+    // Managing your own second factor still needs a session; resetting
+    // someone else's needs an administrator.
+    const own = matchPolicy("/api/v1/authentication/v1/users/me/mfa/totp/disable", "POST");
+    assert.equal(own?.public, undefined);
+    assert.equal(own?.authenticated, true);
+    assert.equal(matchPolicy("/api/v1/authentication/v1/admin/users/u1/mfa", "DELETE")?.requireAdmin, true);
+  });
+
   it("matches public supply-chain QR", () => {
     const policy = matchPolicy("/api/v1/supply-chain/public/q/demo", "GET");
     assert.equal(policy?.public, true);

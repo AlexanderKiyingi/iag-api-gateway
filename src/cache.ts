@@ -59,6 +59,9 @@ export const NO_STORE_PREFIXES: string[] = [
   "/api/v1/authentication/v1/auth/reset-password",
   "/api/v1/authentication/v1/tokens",
   "/api/v1/authentication/v1/share-tokens",
+  // TOTP secrets, QR codes and recovery codes.
+  "/api/v1/authentication/v1/auth/mfa",
+  "/api/v1/authentication/v1/users/me/mfa",
 ];
 
 /** Longest-prefix match, so a specific policy beats a general one. */
