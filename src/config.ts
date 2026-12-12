@@ -68,6 +68,12 @@ const gatewayEnvSchema = baseEnvSchema
       .enum(["true", "false"])
       .default("false")
       .transform((v) => v === "true"),
+    /**
+     * Comma-separated keys that let a frontend server say which browser it is
+     * calling for (x-iag-forward-key + x-iag-client-ip; see client-ip.ts). Each
+     * at least 32 characters. Unset: every request is keyed on its own address.
+     */
+    FRONTEND_FORWARD_KEYS: z.string().optional(),
     RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
     OAUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),

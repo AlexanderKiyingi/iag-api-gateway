@@ -1,6 +1,7 @@
 import rateLimit from "@fastify/rate-limit";
 import { bucketFor, rateLimitKey } from "./ratelimit-policy.js";
 import httpProxy from "@fastify/http-proxy";
+import { createClientIpResolver, parseForwardKeys, upstreamHeaders } from "./client-ip.js";
 import type { FastifyReply } from "fastify";
 import { createService } from "@iag/service-core";
 import { loadGatewayEnv } from "./config.js";
@@ -44,6 +45,10 @@ await initOTel({
 const PRODUCTION_EDGE_HOPS = 1;
 const trustProxy =
   env.TRUST_PROXY ?? (env.NODE_ENV === "production" ? PRODUCTION_EDGE_HOPS : false);
+
+// Who a request is from: the edge-derived address, or the browser a keyed
+// frontend server vouches for. Used for rate limits and sent upstream.
+const clientIp = createClientIpResolver(parseForwardKeys(env.FRONTEND_FORWARD_KEYS));
 
 const service = await createService({
   serviceName: "api-gateway",
@@ -99,7 +104,7 @@ const service = await createService({
     await app.register(rateLimit, {
       global: true,
       timeWindow: env.RATE_LIMIT_WINDOW_MS,
-      keyGenerator: (request) => rateLimitKey(request.url, request.ip),
+      keyGenerator: (request) => rateLimitKey(request.url, clientIp(request)),
       redis: rateLimitStore.client,
       // A limiter that cannot reach its store must not take requests down with
       // it: count when possible, serve regardless.
@@ -177,6 +182,8 @@ const service = await createService({
           onError: createProxyOnError(config.prefix, {
             exposeDetail: exposeErrorDetail,
           }),
+          rewriteRequestHeaders: (request, headers) =>
+            upstreamHeaders(headers, clientIp(request)),
         },
       });
       logger.info({ prefix: config.prefix, upstream: config.upstream }, "registered upstream");
