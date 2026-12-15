@@ -165,6 +165,19 @@ describe("gateway policies", () => {
     assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.production]);
   });
 
+  it("lets any production user report a client error, and admins read them", () => {
+    const post = matchPolicy("/api/v1/production/api/v1/audit/client-events", "POST");
+    assert.equal(post?.authenticated, true);
+    assert.equal(post?.permissions, undefined);
+    assert.deepEqual(post?.requireAllPermissions, [PLATFORM_ACCESS.production]);
+    const get = matchPolicy("/api/v1/production/api/v1/audit/client-events", "GET");
+    assert.deepEqual(get?.permissions, ["production.admin.read", "audit.view_api_log"]);
+    assert.deepEqual(get?.requireAllPermissions, [PLATFORM_ACCESS.production]);
+    // Other production writes keep their write codes.
+    const run = matchPolicy("/api/v1/production/api/v1/audit/other", "POST");
+    assert.deepEqual(run?.permissions, productionMutatePermissions);
+  });
+
   it("matches production admin write on admin POST API", () => {
     const policy = matchPolicy(
       "/api/v1/production/api/v1/admin/integrations/erp/sync",

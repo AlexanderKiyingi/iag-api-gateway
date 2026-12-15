@@ -578,6 +578,23 @@ export const routePolicies: RoutePolicy[] = [
   { prefix: "/api/v1/production/health", public: true },
   { prefix: "/api/v1/production/ready", public: true },
   {
+    // Error reports from the production app (it records errors here instead
+    // of showing them). Every user of the app must be able to report, so this
+    // asks only for production access, not a run/schedule/shift write code;
+    // the service takes the user from the token and accepts only client.*
+    // actions.
+    prefix: "/api/v1/production/api/v1/audit/client-events",
+    methods: ["POST"],
+    authenticated: true,
+    requireAllPermissions: [PLATFORM_ACCESS.production],
+  },
+  {
+    // Reading the error log is an admin read, as for /admin/audit-logs.
+    prefix: "/api/v1/production/api/v1/audit/client-events",
+    permissions: ["production.admin.read", "audit.view_api_log"],
+    requireAllPermissions: [PLATFORM_ACCESS.production],
+  },
+  {
     prefix: "/api/v1/production/api/v1/admin",
     methods: ["POST", "PUT", "PATCH", "DELETE"],
     permissions: productionAdminWritePermissions,
