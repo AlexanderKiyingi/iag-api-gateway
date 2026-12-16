@@ -108,6 +108,13 @@ export const upstreamRoutes: Record<string, UpstreamRoute> = {
     prefix: "/api/v1/fleet/api/iot/pings",
     rewritePrefix: "/api/iot/pings",
   },
+  /** iag-logistics-service — the Logistics desk's records (moved out of fleet). */
+  "/api/v1/logistics": {
+    envKey: "UPSTREAM_LOGISTICS",
+    upstream: upstream("UPSTREAM_LOGISTICS", "http://127.0.0.1:4013"),
+    prefix: "/api/v1/logistics",
+    rewritePrefix: "/",
+  },
   "/api/v1/fleet": {
     envKey: "UPSTREAM_FLEET",
     upstream: upstream("UPSTREAM_FLEET", "http://127.0.0.1:4008"),

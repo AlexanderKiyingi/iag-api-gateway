@@ -36,6 +36,7 @@ const SAMPLE_PATHS: Record<string, string[]> = {
   ],
   "/api/v1/fleet/api/iot/pings": ["/api/v1/fleet/api/iot/pings"],
   "/api/v1/fleet": ["/api/v1/fleet/api/vehicles", "/api/v1/fleet/api/admin/audit-logs"],
+  "/api/v1/logistics": ["/api/v1/logistics/api/shipments", "/api/v1/logistics/health"],
   "/api/v1/mes/api/iot/readings": ["/api/v1/mes/api/iot/readings"],
   "/api/v1/project-management": [
     "/api/v1/project-management/api/v1/projects",
