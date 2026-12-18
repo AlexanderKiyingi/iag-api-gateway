@@ -213,6 +213,23 @@ export const fleetViewPermissions = [
   ].map((e) => `fleet.view_${e}`),
 ];
 
+/**
+ * iag-logistics-service: the Logistics desk's records, moved out of fleet.
+ * The desk is used by the same people as fleet, so its gate is fleet's
+ * platform access; these lists mirror the service's logistics.* catalogue.
+ */
+const logisticsEntities = [
+  "shipment", "named_route", "lane_rate", "record_note", "shipment_document", "carrier",
+] as const;
+
+export const logisticsViewPermissions = logisticsEntities.map((e) => `logistics.view_${e}`);
+
+export const logisticsMutatePermissions = logisticsEntities.flatMap((e) => [
+  `logistics.add_${e}`,
+  `logistics.change_${e}`,
+  `logistics.delete_${e}`,
+]);
+
 export const fleetMutatePermissions = [
   ...fleetEntities.flatMap((e) => [
     `fleet.add_${e}`,

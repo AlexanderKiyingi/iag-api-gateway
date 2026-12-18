@@ -2,6 +2,8 @@
 
 import {
   fleetMutatePermissions,
+  logisticsMutatePermissions,
+  logisticsViewPermissions,
   fleetViewPermissions,
   mesAdminWritePermissions,
   mesMutatePermissions,
@@ -197,6 +199,19 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/fleet/api",
     permissions: fleetViewPermissions,
     fleetPlatformAdminRead: true,
+    requireAllPermissions: [PLATFORM_ACCESS.fleet],
+  },
+  { prefix: "/api/v1/logistics/health", public: true },
+  { prefix: "/api/v1/logistics/ready", public: true },
+  {
+    prefix: "/api/v1/logistics/api",
+    methods: ["POST", "PUT", "PATCH", "DELETE"],
+    permissions: logisticsMutatePermissions,
+    requireAllPermissions: [PLATFORM_ACCESS.fleet],
+  },
+  {
+    prefix: "/api/v1/logistics/api",
+    permissions: logisticsViewPermissions,
     requireAllPermissions: [PLATFORM_ACCESS.fleet],
   },
   { prefix: "/api/v1/project-management/health", public: true },
