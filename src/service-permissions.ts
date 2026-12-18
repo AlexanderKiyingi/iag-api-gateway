@@ -10,6 +10,7 @@ export const PLATFORM_ACCESS = {
   finance: "platform.access_finance",
   notifications: "platform.access_notifications",
   fleet: "platform.access_fleet",
+  logistics: "platform.access_logistics",
   procurement: "platform.access_procurement",
   supplyChain: "platform.access_supply_chain",
   traceability: "platform.access_traceability",
@@ -215,8 +216,9 @@ export const fleetViewPermissions = [
 
 /**
  * iag-logistics-service: the Logistics desk's records, moved out of fleet.
- * The desk is used by the same people as fleet, so its gate is fleet's
- * platform access; these lists mirror the service's logistics.* catalogue.
+ * Gated on its own platform.access_logistics (auth registers it and grants
+ * it to every account, like every gate); these lists mirror the service's
+ * logistics.* catalogue.
  */
 const logisticsEntities = [
   "shipment", "named_route", "lane_rate", "record_note", "shipment_document", "carrier",
