@@ -199,15 +199,14 @@ export const upstreamRoutes: Record<string, UpstreamRoute> = {
   /**
    * Federation gateway — site nodes push and pull offline changes here. Every
    * path needs a bearer token; the service checks its own federation.*
-   * permissions. On Railway set UPSTREAM_FEDERATION_GATEWAY if the service
-   * name or PORT differs from the default below.
+   * permissions. Locally on 4022, since farmer-services has 4021. On Railway
+   * set UPSTREAM_FEDERATION_GATEWAY to
+   * http://iag-federation-gateway.railway.internal:4021; unset, the route
+   * falls back to loopback and answers 503 naming the variable.
    */
   "/api/v1/federation": {
     envKey: "UPSTREAM_FEDERATION_GATEWAY",
-    upstream: upstream(
-      "UPSTREAM_FEDERATION_GATEWAY",
-      "http://iag-federation-gateway.railway.internal:4021",
-    ),
+    upstream: upstream("UPSTREAM_FEDERATION_GATEWAY", "http://127.0.0.1:4022"),
     prefix: "/api/v1/federation",
     rewritePrefix: "/",
     readTimeoutMs: FEDERATION_READ_TIMEOUT_MS,

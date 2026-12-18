@@ -9,6 +9,8 @@ import { registerStripTrustHeaders } from "./middleware/strip-headers.js";
 import { matchPolicy } from "./policies.js";
 import {
   FEDERATION_READ_TIMEOUT_MS,
+  isLoopbackUpstream,
+  unconfiguredUpstreams,
   matchUpstreamRoute,
   rewriteUpstreamPath,
   upstreamRoutes,
@@ -33,13 +35,15 @@ describe("federation gateway route", () => {
     }
   });
 
-  it("defaults to the federation gateway's Railway private host and port", () => {
+  it("defaults to loopback on 4022, so an unset variable in production 503s", () => {
     // The default only applies with the variable unset, as in this test run.
     if (process.env.UPSTREAM_FEDERATION_GATEWAY) return;
-    assert.equal(
-      upstreamRoutes["/api/v1/federation"]?.upstream,
-      "http://iag-federation-gateway.railway.internal:4021",
-    );
+    const r = upstreamRoutes["/api/v1/federation"]!;
+    assert.equal(r.upstream, "http://127.0.0.1:4022");
+    assert.equal(isLoopbackUpstream(r.upstream), true);
+    assert.ok(unconfiguredUpstreams().some((u) => u.envKey === "UPSTREAM_FEDERATION_GATEWAY"));
+    // Not farmer-services' local port.
+    assert.notEqual(r.upstream, upstreamRoutes["/api/v1/farmer-services"]?.upstream);
   });
 
   it("needs a bearer token for everything under /v1, never public", () => {
