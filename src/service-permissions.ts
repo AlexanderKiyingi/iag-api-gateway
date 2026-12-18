@@ -11,6 +11,7 @@ export const PLATFORM_ACCESS = {
   notifications: "platform.access_notifications",
   fleet: "platform.access_fleet",
   logistics: "platform.access_logistics",
+  machineControl: "platform.access_machine_control",
   procurement: "platform.access_procurement",
   supplyChain: "platform.access_supply_chain",
   traceability: "platform.access_traceability",
@@ -212,6 +213,20 @@ export const fleetViewPermissions = [
     "driver_safety_score", "fuel_card_reconciliation", "service_reminder",
     "emissions_entry", "route_eta", "carrier", "trip_pod",
   ].map((e) => `fleet.view_${e}`),
+];
+
+/**
+ * iag-machine-control: control commands for production machines. The gateway
+ * only admits holders of the gate plus any machine_control.* codename; the
+ * service decides each action itself, on explicit grants only (it ignores
+ * is_superuser). Site agents never come through the gateway.
+ */
+export const machineControlPermissions = [
+  "machine_control.view",
+  "machine_control.issue",
+  "machine_control.approve",
+  "machine_control.manage_catalogue",
+  "machine_control.manage_agents",
 ];
 
 /**
