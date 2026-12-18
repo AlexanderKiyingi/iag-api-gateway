@@ -27,6 +27,7 @@ import {
   sortedUpstreamRoutes,
   unconfiguredUpstreams,
   upstreamRoutes,
+  upstreamTimeoutOptions,
 } from "./routes.js";
 
 const env = loadGatewayEnv();
@@ -179,6 +180,9 @@ const service = await createService({
         // contract-management workspace socket at /v1/ws/workspace).
         websocket: config.websocket ?? false,
         replyOptions: {
+          // Only routes that hold requests open (the federation long-poll)
+          // set one; the rest keep the proxy's default.
+          ...upstreamTimeoutOptions(config),
           onError: createProxyOnError(config.prefix, {
             exposeDetail: exposeErrorDetail,
           }),

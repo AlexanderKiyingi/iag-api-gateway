@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { ON_BEHALF_OF_HEADER } from "../client-ip.js";
 
 /**
  * Reject any client request that includes one of the legacy X-IAG-* trust
@@ -23,6 +24,15 @@ export function registerStripTrustHeaders(app: FastifyInstance) {
   app.addHook(
     "onRequest",
     async (request: FastifyRequest, reply: FastifyReply) => {
+      // X-On-Behalf-Of names the user a service is acting for. Services honour
+      // it only from the federation gateway's own service token, on that
+      // gateway's direct internal calls. Nothing arriving through the public
+      // gateway may carry it, so it is dropped (not refused: a site node or a
+      // stale client sending it should still get its request served, just
+      // without the claim). Removing it here also covers WebSocket upgrades,
+      // which do not pass through upstreamHeaders.
+      delete request.headers[ON_BEHALF_OF_HEADER];
+
       for (const name of FORBIDDEN_CLIENT_HEADERS) {
         if (request.headers[name] !== undefined) {
           return reply.status(400).send({
