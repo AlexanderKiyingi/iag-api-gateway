@@ -37,6 +37,11 @@ const SAMPLE_PATHS: Record<string, string[]> = {
   "/api/v1/fleet/api/iot/pings": ["/api/v1/fleet/api/iot/pings"],
   "/api/v1/fleet": ["/api/v1/fleet/api/vehicles", "/api/v1/fleet/api/admin/audit-logs"],
   "/api/v1/logistics": ["/api/v1/logistics/api/shipments", "/api/v1/logistics/health"],
+  "/api/v1/machine-control": [
+    "/api/v1/machine-control/api/commands",
+    "/api/v1/machine-control/api/machines/RST-01",
+    "/api/v1/machine-control/health",
+  ],
   "/api/v1/mes/api/iot/readings": ["/api/v1/mes/api/iot/readings"],
   "/api/v1/project-management": [
     "/api/v1/project-management/api/v1/projects",
@@ -178,6 +183,7 @@ describe("policy coverage", () => {
       { path: "/api/v1/project-management/api/v1/projects", method: "GET" },
       { path: "/api/v1/mes/api/v1/bootstrap", method: "GET" },
       { path: "/api/v1/production/api/v1/production-runs", method: "POST" },
+      { path: "/api/v1/machine-control/api/commands", method: "POST" },
     ];
     for (const { path, method } of cases) {
       const policy = matchPolicy(path, method);

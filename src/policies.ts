@@ -4,6 +4,7 @@ import {
   fleetMutatePermissions,
   logisticsMutatePermissions,
   logisticsViewPermissions,
+  machineControlPermissions,
   fleetViewPermissions,
   mesAdminWritePermissions,
   mesMutatePermissions,
@@ -213,6 +214,16 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/logistics/api",
     permissions: logisticsViewPermissions,
     requireAllPermissions: [PLATFORM_ACCESS.logistics],
+  },
+  // Machine control: people only, under /api. The service's agent WebSocket
+  // (/agent/v1/stream) has no policy here, so the gateway refuses it: agents
+  // connect to the service's own domain, never through the gateway.
+  { prefix: "/api/v1/machine-control/health", public: true },
+  { prefix: "/api/v1/machine-control/ready", public: true },
+  {
+    prefix: "/api/v1/machine-control/api",
+    permissions: machineControlPermissions,
+    requireAllPermissions: [PLATFORM_ACCESS.machineControl],
   },
   { prefix: "/api/v1/project-management/health", public: true },
   { prefix: "/api/v1/project-management/ready", public: true },

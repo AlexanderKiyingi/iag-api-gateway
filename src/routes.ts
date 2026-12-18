@@ -115,6 +115,13 @@ export const upstreamRoutes: Record<string, UpstreamRoute> = {
     prefix: "/api/v1/logistics",
     rewritePrefix: "/",
   },
+  /** iag-machine-control — control commands for production machines (people only; agents connect directly). */
+  "/api/v1/machine-control": {
+    envKey: "UPSTREAM_MACHINE_CONTROL",
+    upstream: upstream("UPSTREAM_MACHINE_CONTROL", "http://127.0.0.1:4014"),
+    prefix: "/api/v1/machine-control",
+    rewritePrefix: "/",
+  },
   "/api/v1/fleet": {
     envKey: "UPSTREAM_FLEET",
     upstream: upstream("UPSTREAM_FLEET", "http://127.0.0.1:4008"),
