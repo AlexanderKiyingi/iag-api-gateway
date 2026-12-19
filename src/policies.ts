@@ -571,6 +571,13 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/farmer-services/v1",
     requireAllPermissions: [PLATFORM_ACCESS.farmerServices],
   },
+  // Federation gateway (offline sync for site nodes). Probes are public;
+  // everything under /v1 needs a valid bearer token (site nodes sign in as
+  // service clients and hold no platform.access_* gate). The service enforces
+  // its own federation.* permissions per route.
+  { prefix: "/api/v1/federation/health", public: true },
+  { prefix: "/api/v1/federation/ready", public: true },
+  { prefix: "/api/v1/federation/v1", authenticated: true },
   { prefix: "/api/v1/mes/health", public: true },
   { prefix: "/api/v1/mes/ready", public: true },
   {

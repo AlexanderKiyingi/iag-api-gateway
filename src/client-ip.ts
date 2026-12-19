@@ -63,6 +63,9 @@ function keyMatches(presented: string, keys: Buffer[]): boolean {
   return ok;
 }
 
+/** Set by the federation gateway on its direct internal calls only. */
+export const ON_BEHALF_OF_HEADER = "x-on-behalf-of";
+
 export function createClientIpResolver(keys: Buffer[]) {
   const seen = new WeakMap<object, string>();
   return function clientIp(request: ClientIpSource): string {
@@ -91,6 +94,9 @@ export function upstreamHeaders(
   delete out[FORWARD_KEY_HEADER];
   delete out["x-real-ip"];
   delete out.forwarded;
+  // Only the federation gateway may name the user it acts for, and it does so
+  // on its own internal calls, never through here. See strip-headers.ts.
+  delete out[ON_BEHALF_OF_HEADER];
   if (ip) {
     out["x-forwarded-for"] = ip;
     out["x-real-ip"] = ip;

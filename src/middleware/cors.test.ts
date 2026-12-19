@@ -41,3 +41,41 @@ describe("parseCORSOrigins", () => {
     assert.deepEqual(parseCORSOrigins({}), ["http://localhost:3000", "http://localhost:5173"]);
   });
 });
+
+describe("registerCORS", () => {
+  it("lets browsers send Idempotency-Key and If-Match, and read ETag and Idempotent-Replayed", async () => {
+    const { default: Fastify } = await import("fastify");
+    const { registerCORS } = await import("./cors.js");
+    const app = Fastify();
+    await registerCORS(app, { CORS_ALLOWED_ORIGINS: ["https://app.example"] } as never);
+    app.post("/x", async (_req, reply) => {
+      reply.header("ETag", '"3"').header("Idempotent-Replayed", "true");
+      return {};
+    });
+    await app.ready();
+
+    const pre = await app.inject({
+      method: "OPTIONS",
+      url: "/x",
+      headers: {
+        origin: "https://app.example",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "idempotency-key,if-match",
+      },
+    });
+    const allowed = String(pre.headers["access-control-allow-headers"]).toLowerCase().split(/,\s*/);
+    assert.ok(allowed.includes("idempotency-key"), allowed.join(","));
+    assert.ok(allowed.includes("if-match"), allowed.join(","));
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/x",
+      headers: { origin: "https://app.example", "content-type": "application/json" },
+      payload: "{}",
+    });
+    const exposed = String(res.headers["access-control-expose-headers"]).toLowerCase().split(/,\s*/);
+    assert.ok(exposed.includes("etag"), exposed.join(","));
+    assert.ok(exposed.includes("idempotent-replayed"), exposed.join(","));
+    await app.close();
+  });
+});

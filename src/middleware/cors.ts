@@ -2,6 +2,31 @@ import cors from "@fastify/cors";
 import type { FastifyInstance } from "fastify";
 import type { GatewayEnv } from "../config.js";
 
+/**
+ * Request headers a browser may send cross-origin.
+ *
+ * Idempotency-Key and If-Match carry offline sync's safe-retry and
+ * optimistic-concurrency contract (platform-go/idempotency, version checks):
+ * without them in the preflight answer a browser refuses to send the write.
+ */
+export const CORS_ALLOWED_HEADERS = [
+  "Content-Type",
+  "Authorization",
+  "Idempotency-Key",
+  "If-Match",
+  "X-Request-ID",
+  "X-Workspace-User",
+  // Names the calling tool for usage attribution (usage.ts).
+  "X-IAG-App",
+];
+
+/**
+ * Response headers a browser script may read. ETag is the version a later
+ * If-Match sends back; Idempotent-Replayed says a retried write was answered
+ * from the stored first response rather than run again.
+ */
+export const CORS_EXPOSED_HEADERS = ["ETag", "Idempotent-Replayed", "X-Request-ID"];
+
 /** Register browser CORS for gateway-facing SPAs. */
 export async function registerCORS(
   app: FastifyInstance,
@@ -22,16 +47,8 @@ export async function registerCORS(
         },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "If-Match",
-      "X-Request-ID",
-      "X-Workspace-User",
-      // Names the calling tool for usage attribution (usage.ts).
-      "X-IAG-App",
-    ],
-    exposedHeaders: ["ETag", "X-Request-ID"],
+    allowedHeaders: CORS_ALLOWED_HEADERS,
+    exposedHeaders: CORS_EXPOSED_HEADERS,
     maxAge: 86_400,
   });
 }

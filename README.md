@@ -55,6 +55,7 @@ See [`.env.example`](.env.example) (canonical) and [`config/.env.production.exam
 | `CORS_ALLOWED_ORIGINS` | Comma-separated browser origins (canonical; legacy aliases supported) |
 | `UPSTREAM_*` | Service base URLs |
 | `UPSTREAM_FARMER_SERVICES` | farmer-services (`/api/v1/farmer-services` → `/`, default `http://127.0.0.1:4021`). **Set it on Railway before deploying the route**, e.g. `http://${{iag-farmer-services.RAILWAY_PRIVATE_DOMAIN}}:${{iag-farmer-services.PORT}}`; unset, the route falls back to loopback and 503s. Callers need `platform.access_farmer_services` (seeded by iag-authentication), and user tokens must carry the `iag.farmer-services` audience. |
+| `UPSTREAM_FEDERATION_GATEWAY` | federation gateway, offline sync for site nodes (`/api/v1/federation` → `/`, default `http://127.0.0.1:4022`, as farmer-services has 4021 locally). **Set it on Railway** to `http://iag-federation-gateway.railway.internal:4021`; unset, the route falls back to loopback and 503s. Every `/v1` path needs a bearer token; the service checks its own permissions. Upstream read timeout is 120s for the pull long-poll; other routes keep the proxy default. |
 
 ## Scripts
 

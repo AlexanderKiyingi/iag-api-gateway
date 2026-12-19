@@ -13,7 +13,22 @@ export interface UpstreamRoute {
    * deployment.
    */
   envKey: string;
+  /**
+   * Upstream read timeout in ms (time to response headers, and between body
+   * chunks). Unset keeps the proxy's default. Set only where a route holds a
+   * request open on purpose, such as a long-poll.
+   */
+  readTimeoutMs?: number;
 }
+
+/**
+ * Read timeout for the federation gateway. Site nodes long-poll its pull
+ * endpoint (GET /v1/sync/pull, /v1/pull once WP5c lands, with wait=60), so the
+ * upstream may hold a request open for a minute before it answers. This has to
+ * sit above the longest wait plus a margin, and at or below the edge nginx's
+ * proxy_read_timeout (120s), or the edge cuts the poll first.
+ */
+export const FEDERATION_READ_TIMEOUT_MS = 120_000;
 
 function upstream(envKey: string, fallback: string): string {
   return process.env[envKey]?.trim() || fallback;
@@ -188,6 +203,21 @@ export const upstreamRoutes: Record<string, UpstreamRoute> = {
     prefix: "/api/v1/farmer-services",
     rewritePrefix: "/",
   },
+  /**
+   * Federation gateway — site nodes push and pull offline changes here. Every
+   * path needs a bearer token; the service checks its own federation.*
+   * permissions. Locally on 4022, since farmer-services has 4021. On Railway
+   * set UPSTREAM_FEDERATION_GATEWAY to
+   * http://iag-federation-gateway.railway.internal:4021; unset, the route
+   * falls back to loopback and answers 503 naming the variable.
+   */
+  "/api/v1/federation": {
+    envKey: "UPSTREAM_FEDERATION_GATEWAY",
+    upstream: upstream("UPSTREAM_FEDERATION_GATEWAY", "http://127.0.0.1:4022"),
+    prefix: "/api/v1/federation",
+    rewritePrefix: "/",
+    readTimeoutMs: FEDERATION_READ_TIMEOUT_MS,
+  },
   "/api/v1/warehouse": {
     envKey: "UPSTREAM_WAREHOUSE",
     upstream: upstream("UPSTREAM_WAREHOUSE", "http://127.0.0.1:4005"),
@@ -231,6 +261,15 @@ export const upstreamRoutes: Record<string, UpstreamRoute> = {
     rewritePrefix: "/",
   },
 };
+
+/**
+ * Per-call proxy options for a route's read timeout: `{ timeout }` when the
+ * route sets one, nothing otherwise, so every other route keeps the proxy's
+ * default.
+ */
+export function upstreamTimeoutOptions(route: UpstreamRoute): { timeout?: number } {
+  return route.readTimeoutMs === undefined ? {} : { timeout: route.readTimeoutMs };
+}
 
 /** Routes whose upstream is unset in production and will fail on every request. */
 export function unconfiguredUpstreams(): UpstreamRoute[] {
