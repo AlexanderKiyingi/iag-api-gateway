@@ -63,6 +63,11 @@ const REWRITE_CASES: Array<{
     upstreamKey: "/api/v1/fleet/api/iot/pings",
   },
   {
+    gatewayPath: "/api/v1/mes/api/iot/readings",
+    upstreamPath: "/api/iot/readings",
+    upstreamKey: "/api/v1/mes/api/iot/readings",
+  },
+  {
     gatewayPath: "/api/v1/fleet/api/vehicles",
     upstreamPath: "/api/vehicles",
     upstreamKey: "/api/v1/fleet",
@@ -123,6 +128,13 @@ describe("gateway upstream routing", () => {
     const matched = matchUpstreamRoute("/api/v1/fleet/api/iot/pings");
     assert.equal(matched?.prefix, "/api/v1/fleet/api/iot/pings");
     assert.equal(matched?.rewritePrefix, "/api/iot/pings");
+  });
+
+  it("prefers the MES machine-telemetry ingest route over the mes catch-all", () => {
+    const matched = matchUpstreamRoute("/api/v1/mes/api/iot/readings");
+    assert.equal(matched?.prefix, "/api/v1/mes/api/iot/readings");
+    assert.equal(matched?.rewritePrefix, "/api/iot/readings");
+    assert.equal(matched?.envKey, "UPSTREAM_MACHINE_TELEMETRY_INGEST");
   });
 
   it("legacy accounts prefix rewrites to finance service paths", () => {
