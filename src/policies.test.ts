@@ -113,6 +113,7 @@ describe("gateway policies", () => {
     "erp.view_production_order",
     "erp.view_payee_accounts",
     "erp.change_payee_accounts",
+    "erp.change_payee_accounts_site",
     "erp.confirm_payee_accounts",
     "erp.change_production_order",
   ];

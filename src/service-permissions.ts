@@ -149,6 +149,8 @@ export const erpViewPermissions = [
   "erp.view_payee_accounts",
   // The confirmer reads the full number on a GET (review) before confirming.
   "erp.confirm_payee_accounts",
+  // Site supervisors read their batches (masked).
+  "erp.change_payee_accounts_site",
   "erp.view_production_order",
 ];
 
@@ -170,6 +172,7 @@ export const erpMutatePermissions = [
   "erp.change_training",
   "erp.change_hr_records",
   "erp.change_payee_accounts",
+  "erp.change_payee_accounts_site",
   "erp.confirm_payee_accounts",
   "erp.change_production_order",
 ];
