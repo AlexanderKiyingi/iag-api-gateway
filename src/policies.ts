@@ -691,6 +691,18 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/security/api/v1",
     requireAllPermissions: [PLATFORM_ACCESS.security],
   },
+  /**
+   * iag-access-devices: platform gate only — the service enforces access.*
+   * RBAC. People only, under /api/v1: the device endpoint (/iclock, /hik) has
+   * no policy here, so the gateway refuses it; devices use the service's own
+   * domain.
+   */
+  { prefix: "/api/v1/access/health", public: true },
+  { prefix: "/api/v1/access/ready", public: true },
+  {
+    prefix: "/api/v1/access/api/v1",
+    requireAllPermissions: [PLATFORM_ACCESS.accessDevices],
+  },
   { prefix: "/api/v1/quality-control/health", public: true },
   { prefix: "/api/v1/quality-control/ready", public: true },
   {

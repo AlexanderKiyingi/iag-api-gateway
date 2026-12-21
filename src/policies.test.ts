@@ -225,6 +225,29 @@ describe("site security upstream", () => {
   });
 });
 
+describe("access devices upstream", () => {
+  it("gates the apps' API on platform.access_access_devices only", () => {
+    for (const method of ["GET", "POST", "PATCH"]) {
+      const policy = matchPolicy("/api/v1/access/api/v1/devices", method);
+      assert.ok(policy, `${method} must have a policy`);
+      assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.accessDevices]);
+      assert.equal(PLATFORM_ACCESS.accessDevices, "platform.access_access_devices");
+      assert.equal(policy?.permissions, undefined, "fine-grained access.* RBAC lives in the service");
+      assert.notEqual(policy?.public, true);
+    }
+  });
+
+  it("refuses the device endpoint: devices post to the service's own domain", () => {
+    assert.equal(matchPolicy("/api/v1/access/iclock/cdata", "POST"), undefined);
+    assert.equal(matchPolicy("/api/v1/access/hik/events/token", "POST"), undefined);
+  });
+
+  it("leaves health and ready public", () => {
+    assert.equal(matchPolicy("/api/v1/access/health", "GET")?.public, true);
+    assert.equal(matchPolicy("/api/v1/access/ready", "GET")?.public, true);
+  });
+});
+
 describe("aggregated approval desk", () => {
   it("is authenticated by the gateway, not left to the upstreams", () => {
     const policy = matchPolicy("/api/v1/approvals/desk", "GET");
