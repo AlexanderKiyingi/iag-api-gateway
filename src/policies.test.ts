@@ -111,6 +111,9 @@ describe("gateway policies", () => {
     "erp.view_hr_records",
     "erp.change_hr_records",
     "erp.view_production_order",
+    "erp.view_payee_accounts",
+    "erp.change_payee_accounts",
+    "erp.confirm_payee_accounts",
     "erp.change_production_order",
   ];
 
