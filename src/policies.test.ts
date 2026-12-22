@@ -27,6 +27,15 @@ describe("gateway policies", () => {
     }
   });
 
+  it("lets the mail server's signed webhook POST through, and nothing else", () => {
+    // The notifications service checks the HMAC signature itself.
+    assert.equal(matchPolicy("/api/v1/notifications/v1/webhooks/iag-mail", "POST")?.public, true);
+    // Any other method, or the rest of the API, still needs a session.
+    assert.equal(matchPolicy("/api/v1/notifications/v1/webhooks/iag-mail", "GET")?.public, undefined);
+    assert.equal(matchPolicy("/api/v1/notifications/v1/webhooks/iag-mail", "GET")?.authenticated, true);
+    assert.notEqual(matchPolicy("/api/v1/notifications/v1/templates", "POST")?.public, true);
+  });
+
   it("lets forced two-factor enrolment through without a session, and nothing else", () => {
     // Mid sign-in: the mfaToken in the body is the credential.
     for (const path of ["/api/v1/authentication/v1/auth/mfa/setup", "/api/v1/authentication/v1/auth/mfa/confirm"]) {

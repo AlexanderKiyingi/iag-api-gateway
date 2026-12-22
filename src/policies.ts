@@ -101,6 +101,10 @@ export const routePolicies: RoutePolicy[] = [
     permissions: ["notifications.manage_templates", "auth.change_group"],
     requireAllPermissions: [PLATFORM_ACCESS.notifications],
   },
+  // Delivery webhooks from the IAG mail server (bounces and failures). No
+  // session can exist: the notifications service verifies each request's
+  // HMAC signature (IAG_MAIL_WEBHOOK_SECRET) and answers 404 while unset.
+  { prefix: "/api/v1/notifications/v1/webhooks", methods: ["POST"], public: true },
   { prefix: "/api/v1/notifications/health", public: true },
   { prefix: "/api/v1/notifications/ready", public: true },
   {
