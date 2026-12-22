@@ -49,6 +49,21 @@ describe("gateway policies", () => {
     assert.equal(matchPolicy("/api/v1/authentication/v1/admin/users/u1/mfa", "DELETE")?.requireAdmin, true);
   });
 
+  it("lets any signed-in user reach Finance's per-app unit settings, and keeps the rest behind finance access", () => {
+    for (const [path, method] of [
+      ["/api/v1/finance/v1/unit-settings", "GET"],
+      ["/api/v1/finance/v1/unit-settings/inventory", "GET"],
+      ["/api/v1/finance/v1/unit-settings/inventory", "PUT"],
+    ] as const) {
+      const policy = matchPolicy(path, method);
+      assert.equal(policy?.authenticated, true, `${method} ${path}`);
+      assert.equal(policy?.requireAllPermissions, undefined, `${method} ${path}`);
+    }
+    // Everything else under /v1 still needs Finance platform access.
+    assert.deepEqual(matchPolicy("/api/v1/finance/v1/units", "GET")?.requireAllPermissions, [PLATFORM_ACCESS.finance]);
+    assert.deepEqual(matchPolicy("/api/v1/finance/v1/unit-settingsx", "GET")?.requireAllPermissions, [PLATFORM_ACCESS.finance]);
+  });
+
   it("matches public supply-chain QR", () => {
     const policy = matchPolicy("/api/v1/supply-chain/public/q/demo", "GET");
     assert.equal(policy?.public, true);

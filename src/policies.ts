@@ -159,6 +159,17 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/finance/v1",
     requireAllPermissions: [PLATFORM_ACCESS.finance],
   },
+  // Unit settings per app (finance migration 144). Every frontend reads its own
+  // app's settings to fill its unit pickers, and an app's admins edit them, so
+  // the finance platform-access gate above would lock out everyone who is not a
+  // Finance user. Any signed-in caller reaches the finance service, which
+  // answers GET /unit-settings to finance readers, GET /unit-settings/:app to
+  // any signed-in caller, and PUT /unit-settings/:app only to Finance's
+  // stock-item managers or the app's own admin permissions.
+  {
+    prefix: "/api/v1/finance/v1/unit-settings",
+    authenticated: true,
+  },
   { prefix: "/api/v1/finance/health", public: true },
   { prefix: "/api/v1/finance/ready", public: true },
   { prefix: "/api/v1/supply-chain/health", public: true },
