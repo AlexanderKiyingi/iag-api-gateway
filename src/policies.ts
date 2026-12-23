@@ -76,7 +76,7 @@ export const CONTRACTOR_REGISTRATION_APPS = [
  */
 export const CONFIRM_MONEY_APPROVAL_CHAINS = "finance.confirm_money_approval_chains";
 
-export const APPROVAL_CHAIN_ROUTES: readonly { base: string; manage: string }[] = [
+export const APPROVAL_CHAIN_ROUTES: readonly { base: string; manage: string; progress?: boolean }[] = [
   { base: "/api/v1/procurement/api/v1", manage: "procurement.manage_approval_chains" },
   { base: "/api/v1/contract-management/v1", manage: "contracts.manage_approval_chains" },
   { base: "/api/v1/contract-management/v1/governance", manage: "contracts.manage_approval_chains" },
@@ -86,12 +86,16 @@ export const APPROVAL_CHAIN_ROUTES: readonly { base: string; manage: string }[] 
   { base: "/api/v1/crm/v1", manage: "approval_chains.manage" },
   { base: "/api/v1/quality-control/api/v1", manage: "qc.manage_approval_chains" },
   { base: "/api/v1/dms/v1", manage: "dms.manage_approval_chains" },
+  { base: "/api/v1/fleet/api", manage: "fleet.manage_approval_chains", progress: true },
+  { base: "/api/v1/mes/api/v1", manage: "mes.manage_approval_chains", progress: true },
 ];
 
-function approvalChainPolicies(r: { base: string; manage: string }): RoutePolicy[] {
+function approvalChainPolicies(r: { base: string; manage: string; progress?: boolean }): RoutePolicy[] {
   return [
     { prefix: `${r.base}/admin/approval-chains`, permissions: [r.manage, CONFIRM_MONEY_APPROVAL_CHAINS] },
     { prefix: `${r.base}/approval-chains`, methods: ["GET", "HEAD"], authenticated: true },
+    // Fleet and maintenance also serve a request's walk through its steps.
+    ...(r.progress ? [{ prefix: `${r.base}/approval-progress`, methods: ["GET", "HEAD"], authenticated: true }] : []),
   ];
 }
 

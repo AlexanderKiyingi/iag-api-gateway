@@ -34,3 +34,10 @@ describe("approval chain routes", () => {
     assert.notEqual(p?.prefix?.includes("approval-chains"), true);
   });
 });
+
+describe("approval progress", () => {
+  it("is readable by any signed-in user on fleet and maintenance", () => {
+    assert.equal(matchPolicy("/api/v1/fleet/api/approval-progress/fuel.request/abc", "GET")?.authenticated, true);
+    assert.equal(matchPolicy("/api/v1/mes/api/v1/approval-progress/work_order.approval/WO-12", "GET")?.authenticated, true);
+  });
+});
