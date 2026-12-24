@@ -19,6 +19,8 @@ describe("gateway policies", () => {
       ["/api/v1/erp/api/v1/staff-requests/abc/withdraw", "POST"],
       ["/api/v1/erp/api/v1/hr-settings", "GET"],
       ["/api/v1/erp/api/v1/staff-payments/mode", "GET"],
+      ["/api/v1/erp/api/v1/holidays", "GET"],
+      ["/api/v1/erp/api/v1/leave-policies", "GET"],
     ] as const) {
       const policy = matchPolicy(path, method);
       assert.equal(policy?.authenticated, true, `${method} ${path}`);
@@ -33,6 +35,8 @@ describe("gateway policies", () => {
     assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/members", "GET")?.permissions, erpViewPermissions);
     assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/staff-requestsx", "GET")?.permissions, erpViewPermissions);
     assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/staff-payments/modes", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/holidays", "POST")?.permissions, erpMutatePermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/leave-policies", "PUT")?.permissions, erpMutatePermissions);
   });
 
   it("proxied paths without policy are identifiable", () => {

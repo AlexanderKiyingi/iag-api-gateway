@@ -32,6 +32,10 @@ export const ERP_SELF_SERVICE: readonly { prefix: string; methods?: string[] }[]
   { prefix: "/staff-requests" },
   { prefix: "/hr-settings", methods: ["GET"] },
   { prefix: "/staff-payments/mode", methods: ["GET"] },
+  // Company calendar and leave rules: what a person's own balance and
+  // "coming up" are worked out from. iag-erp guards neither.
+  { prefix: "/holidays", methods: ["GET"] },
+  { prefix: "/leave-policies", methods: ["GET"] },
 ];
 
 export interface RoutePolicy {
