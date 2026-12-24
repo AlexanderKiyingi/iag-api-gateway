@@ -27,6 +27,7 @@ export const PLATFORM_ACCESS = {
   qualityControl: "platform.access_quality_control",
   warehouse: "platform.access_warehouse",
   security: "platform.access_security",
+  support: "platform.access_support",
 } as const;
 
 export const warehouseViewPermissions = [

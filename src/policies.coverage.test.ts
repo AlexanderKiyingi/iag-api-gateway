@@ -141,6 +141,13 @@ const SAMPLE_PATHS: Record<string, string[]> = {
     "/api/v1/security/ready",
     "/api/v1/security/api/v1/gate-events",
   ],
+  "/api/v1/support": [
+    "/api/v1/support/health",
+    "/api/v1/support/ready",
+    "/api/v1/support/v1/tickets",
+    "/api/v1/support/v1/my/tickets",
+    "/api/v1/support/v1/admin/tickets",
+  ],
   "/api/v1/quality-control": [
     "/api/v1/quality-control/health",
     "/api/v1/quality-control/api/v1/samples",
