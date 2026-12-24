@@ -28,6 +28,7 @@ export const PLATFORM_ACCESS = {
   warehouse: "platform.access_warehouse",
   security: "platform.access_security",
   accessDevices: "platform.access_access_devices",
+  support: "platform.access_support",
 } as const;
 
 export const warehouseViewPermissions = [

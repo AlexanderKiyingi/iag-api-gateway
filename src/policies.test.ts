@@ -341,6 +341,54 @@ describe("access devices upstream", () => {
   });
 });
 
+describe("support upstream", () => {
+  const gate = [PLATFORM_ACCESS.support];
+
+  it("has the gate name the auth service registers", () => {
+    assert.equal(PLATFORM_ACCESS.support, "platform.access_support");
+  });
+
+  it("lets any signed-in person with the gate raise and follow tickets", () => {
+    for (const [method, path] of [
+      ["POST", "/api/v1/support/v1/tickets"],
+      ["GET", "/api/v1/support/v1/my/tickets"],
+      ["GET", "/api/v1/support/v1/my/tickets/ST-0001"],
+      ["POST", "/api/v1/support/v1/my/tickets/ST-0001/comments"],
+    ]) {
+      const policy = matchPolicy(path, method);
+      assert.ok(policy, `${method} ${path} must have a policy`);
+      assert.equal(policy?.authenticated, true);
+      assert.deepEqual(policy?.requireAllPermissions, gate);
+      assert.equal(policy?.permissions, undefined, "no staff permission to raise a ticket");
+      assert.notEqual(policy?.public, true);
+    }
+  });
+
+  it("needs view to read the queue and manage to change it, both with the gate", () => {
+    for (const path of [
+      "/api/v1/support/v1/admin/tickets",
+      "/api/v1/support/v1/admin/tickets/ST-0001",
+      "/api/v1/support/v1/admin/summary",
+      "/api/v1/support/v1/admin/settings",
+    ]) {
+      const policy = matchPolicy(path, "GET");
+      assert.deepEqual(policy?.permissions, ["support.view_tickets"], path);
+      assert.deepEqual(policy?.requireAllPermissions, gate, path);
+    }
+    for (const method of ["POST", "PATCH", "PUT", "DELETE"]) {
+      const policy = matchPolicy("/api/v1/support/v1/admin/tickets/ST-0001", method);
+      assert.deepEqual(policy?.permissions, ["support.manage_tickets"], method);
+      assert.deepEqual(policy?.requireAllPermissions, gate, method);
+    }
+  });
+
+  it("leaves health and ready public and refuses anything outside /v1", () => {
+    assert.equal(matchPolicy("/api/v1/support/health", "GET")?.public, true);
+    assert.equal(matchPolicy("/api/v1/support/ready", "GET")?.public, true);
+    assert.equal(matchPolicy("/api/v1/support/other", "GET"), undefined);
+  });
+});
+
 describe("aggregated approval desk", () => {
   it("is authenticated by the gateway, not left to the upstreams", () => {
     const policy = matchPolicy("/api/v1/approvals/desk", "GET");

@@ -278,6 +278,13 @@ export const upstreamRoutes: Record<string, UpstreamRoute> = {
     prefix: "/api/v1/access",
     rewritePrefix: "/",
   },
+  /** iag-support — staff support tickets, raised from any tool, worked in IAG Admin. */
+  "/api/v1/support": {
+    envKey: "UPSTREAM_SUPPORT",
+    upstream: upstream("UPSTREAM_SUPPORT", "http://127.0.0.1:4016"),
+    prefix: "/api/v1/support",
+    rewritePrefix: "/",
+  },
 };
 
 /**

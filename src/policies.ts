@@ -750,6 +750,30 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/access/api/v1",
     requireAllPermissions: [PLATFORM_ACCESS.accessDevices],
   },
+  /**
+   * iag-support — staff support tickets. Everyone signed in with the platform
+   * gate may raise and follow their own tickets; the admin queue needs the
+   * view/manage codename on top of the gate.
+   */
+  { prefix: "/api/v1/support/health", public: true },
+  { prefix: "/api/v1/support/ready", public: true },
+  {
+    prefix: "/api/v1/support/v1/admin",
+    methods: ["GET"],
+    permissions: ["support.view_tickets"],
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
+  {
+    prefix: "/api/v1/support/v1/admin",
+    methods: ["POST", "PUT", "PATCH", "DELETE"],
+    permissions: ["support.manage_tickets"],
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
+  {
+    prefix: "/api/v1/support/v1",
+    authenticated: true,
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
   { prefix: "/api/v1/quality-control/health", public: true },
   { prefix: "/api/v1/quality-control/ready", public: true },
   {
