@@ -738,6 +738,42 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/security/api/v1",
     requireAllPermissions: [PLATFORM_ACCESS.security],
   },
+  /**
+   * iag-access-devices: platform gate only — the service enforces access.*
+   * RBAC. People only, under /api/v1: the device endpoint (/iclock, /hik) has
+   * no policy here, so the gateway refuses it; devices use the service's own
+   * domain.
+   */
+  { prefix: "/api/v1/access/health", public: true },
+  { prefix: "/api/v1/access/ready", public: true },
+  {
+    prefix: "/api/v1/access/api/v1",
+    requireAllPermissions: [PLATFORM_ACCESS.accessDevices],
+  },
+  /**
+   * iag-support — staff support tickets. Everyone signed in with the platform
+   * gate may raise and follow their own tickets; the admin queue needs the
+   * view/manage codename on top of the gate.
+   */
+  { prefix: "/api/v1/support/health", public: true },
+  { prefix: "/api/v1/support/ready", public: true },
+  {
+    prefix: "/api/v1/support/v1/admin",
+    methods: ["GET"],
+    permissions: ["support.view_tickets"],
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
+  {
+    prefix: "/api/v1/support/v1/admin",
+    methods: ["POST", "PUT", "PATCH", "DELETE"],
+    permissions: ["support.manage_tickets"],
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
+  {
+    prefix: "/api/v1/support/v1",
+    authenticated: true,
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
   { prefix: "/api/v1/quality-control/health", public: true },
   { prefix: "/api/v1/quality-control/ready", public: true },
   {
@@ -786,6 +822,53 @@ export const routePolicies: RoutePolicy[] = [
   {
     prefix: "/api/v1/users/v1",
     requireAllPermissions: [PLATFORM_ACCESS.users],
+  },
+  // Tool settings reports for IAG Admin's tool pages (GET only; the services
+  // serve nothing else on these paths). Each mirrors the permission the
+  // service itself checks, so the gateway refuses what the service would,
+  // instead of falling through to the service-wide read rule.
+  {
+    prefix: "/api/v1/procurement/api/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.view_api_log"],
+    requireAllPermissions: [PLATFORM_ACCESS.procurement],
+  },
+  {
+    prefix: "/api/v1/fleet/api/admin/settings",
+    methods: ["GET"],
+    permissions: ["fleet.view_audit_entry"],
+    requireAllPermissions: [PLATFORM_ACCESS.fleet],
+  },
+  {
+    prefix: "/api/v1/machine-control/api/settings",
+    methods: ["GET"],
+    permissions: ["machine_control.manage_agents"],
+    requireAllPermissions: [PLATFORM_ACCESS.machineControl],
+  },
+  {
+    prefix: "/api/v1/project-management/api/v1/admin/settings",
+    methods: ["GET"],
+    requireStaff: true,
+    permissions: ["pm.admin"],
+    requireAllPermissions: [PLATFORM_ACCESS.projectManagement],
+  },
+  {
+    prefix: "/api/v1/contract-management/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.read"],
+    requireAllPermissions: [PLATFORM_ACCESS.contractManagement],
+  },
+  {
+    prefix: "/api/v1/traceability/api/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.view_api_log"],
+    requireAllPermissions: [PLATFORM_ACCESS.traceability],
+  },
+  {
+    prefix: "/api/v1/farmer-services/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["farmer_services.view_settings"],
+    requireAllPermissions: [PLATFORM_ACCESS.farmerServices],
   },
 ];
 

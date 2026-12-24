@@ -267,6 +267,24 @@ export const upstreamRoutes: Record<string, UpstreamRoute> = {
     prefix: "/api/v1/security",
     rewritePrefix: "/",
   },
+  /**
+   * iag-access-devices — attendance and access devices, for the apps. The
+   * devices themselves post to the service's own domain (/iclock, /hik),
+   * never through the gateway; those paths have no policy and are refused.
+   */
+  "/api/v1/access": {
+    envKey: "UPSTREAM_ACCESS_DEVICES",
+    upstream: upstream("UPSTREAM_ACCESS_DEVICES", "http://127.0.0.1:4015"),
+    prefix: "/api/v1/access",
+    rewritePrefix: "/",
+  },
+  /** iag-support — staff support tickets, raised from any tool, worked in IAG Admin. */
+  "/api/v1/support": {
+    envKey: "UPSTREAM_SUPPORT",
+    upstream: upstream("UPSTREAM_SUPPORT", "http://127.0.0.1:4016"),
+    prefix: "/api/v1/support",
+    rewritePrefix: "/",
+  },
 };
 
 /**
