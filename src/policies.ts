@@ -22,6 +22,22 @@ import {
   scmViewPermissions,
 } from "./service-permissions.js";
 
+/**
+ * iag-erp routes every signed-in member of staff may reach (see the policy
+ * entries below). Keep in step with iag-erp's router: each one either acts on
+ * the caller's own staff record or decides per caller in its store.
+ */
+export const ERP_SELF_SERVICE: readonly { prefix: string; methods?: string[] }[] = [
+  { prefix: "/me" },
+  { prefix: "/staff-requests" },
+  { prefix: "/hr-settings", methods: ["GET"] },
+  { prefix: "/staff-payments/mode", methods: ["GET"] },
+  // Company calendar and leave rules: what a person's own balance and
+  // "coming up" are worked out from. iag-erp guards neither.
+  { prefix: "/holidays", methods: ["GET"] },
+  { prefix: "/leave-policies", methods: ["GET"] },
+];
+
 export interface RoutePolicy {
   prefix: string;
   methods?: string[];
@@ -671,6 +687,22 @@ export const routePolicies: RoutePolicy[] = [
     permissions: erpAdminReadPermissions,
     requireAllPermissions: [PLATFORM_ACCESS.erp],
   },
+  // Staff self-service. Ordinary staff hold no erp.* codename (auth's
+  // `employee` group carries none), so the any-of HR lists below refused them
+  // before iag-erp was asked, and an employee could not see their own leave,
+  // send a claim or open their own desk. iag-erp answers these for the person
+  // signed in and decides every action itself: /me/* always acts on the
+  // caller's own staff record, and the staff-request desk works out from the
+  // caller's grants and team what they may see and decide. Signing in to HR
+  // (platform.access_erp) is the gate here.
+  ...ERP_SELF_SERVICE.map(
+    ({ prefix, methods }): RoutePolicy => ({
+      prefix: `/api/v1/erp/api/v1${prefix}`,
+      ...(methods ? { methods } : {}),
+      authenticated: true,
+      requireAllPermissions: [PLATFORM_ACCESS.erp],
+    }),
+  ),
   {
     prefix: "/api/v1/erp/api/v1",
     methods: ["POST", "PUT", "PATCH", "DELETE"],
