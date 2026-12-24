@@ -5,6 +5,41 @@ import { CONTRACTOR_REGISTRATION_APPS, matchPolicy } from "./policies.js";
 import { PLATFORM_ACCESS, erpMutatePermissions, erpViewPermissions, mesAdminWritePermissions, mesMutatePermissions, mesViewPermissions, productionAdminWritePermissions, productionMutatePermissions, productionViewPermissions, scmViewPermissions } from "./service-permissions.js";
 
 describe("gateway policies", () => {
+  it("guards every tool settings report like the service's own admin reads", () => {
+    // IAG Admin's tool pages read GET .../settings from each service. None may
+    // fall through to a service-wide read rule that any tool user passes.
+    const reports = [
+      "/api/v1/production/api/v1/admin/settings",
+      "/api/v1/finance/v1/admin/settings",
+      "/api/v1/warehouse/api/v1/admin/settings",
+      "/api/v1/procurement/api/v1/admin/settings",
+      "/api/v1/fleet/api/admin/settings",
+      "/api/v1/erp/api/v1/admin/settings",
+      "/api/v1/mes/api/v1/admin/settings",
+      "/api/v1/quality-control/api/v1/admin/settings",
+      "/api/v1/machine-control/api/settings",
+      "/api/v1/dms/v1/admin/settings",
+      "/api/v1/crm/v1/admin/settings",
+      "/api/v1/project-management/api/v1/admin/settings",
+      "/api/v1/contract-management/v1/admin/settings",
+      "/api/v1/authentication/v1/admin/settings",
+      "/api/v1/notifications/v1/admin/tool-settings",
+      "/api/v1/traceability/api/v1/admin/settings",
+      "/api/v1/supply-chain/api/v1/admin/tool-settings",
+      "/api/v1/farmer-services/v1/admin/settings",
+    ];
+    for (const path of reports) {
+      const policy = matchPolicy(path, "GET");
+      assert.ok(policy, path);
+      assert.match(policy.prefix, /\/(admin|settings)/, `${path} matched ${policy.prefix}`);
+      assert.ok(
+        policy.requireAdmin || (policy.permissions?.length ?? 0) > 0 || policy.requireStaff,
+        `${path} is not admin-guarded`,
+      );
+      assert.notEqual(policy.authenticated, true, path);
+    }
+  });
+
   it("lets every signed-in member of staff reach their own HR, and nothing more", () => {
     // Ordinary staff hold no erp.* codename; iag-erp decides these per caller.
     for (const [path, method] of [

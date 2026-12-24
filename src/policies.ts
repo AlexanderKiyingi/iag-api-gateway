@@ -787,6 +787,53 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/users/v1",
     requireAllPermissions: [PLATFORM_ACCESS.users],
   },
+  // Tool settings reports for IAG Admin's tool pages (GET only; the services
+  // serve nothing else on these paths). Each mirrors the permission the
+  // service itself checks, so the gateway refuses what the service would,
+  // instead of falling through to the service-wide read rule.
+  {
+    prefix: "/api/v1/procurement/api/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.view_api_log"],
+    requireAllPermissions: [PLATFORM_ACCESS.procurement],
+  },
+  {
+    prefix: "/api/v1/fleet/api/admin/settings",
+    methods: ["GET"],
+    permissions: ["fleet.view_audit_entry"],
+    requireAllPermissions: [PLATFORM_ACCESS.fleet],
+  },
+  {
+    prefix: "/api/v1/machine-control/api/settings",
+    methods: ["GET"],
+    permissions: ["machine_control.manage_agents"],
+    requireAllPermissions: [PLATFORM_ACCESS.machineControl],
+  },
+  {
+    prefix: "/api/v1/project-management/api/v1/admin/settings",
+    methods: ["GET"],
+    requireStaff: true,
+    permissions: ["pm.admin"],
+    requireAllPermissions: [PLATFORM_ACCESS.projectManagement],
+  },
+  {
+    prefix: "/api/v1/contract-management/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.read"],
+    requireAllPermissions: [PLATFORM_ACCESS.contractManagement],
+  },
+  {
+    prefix: "/api/v1/traceability/api/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.view_api_log"],
+    requireAllPermissions: [PLATFORM_ACCESS.traceability],
+  },
+  {
+    prefix: "/api/v1/farmer-services/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["farmer_services.view_settings"],
+    requireAllPermissions: [PLATFORM_ACCESS.farmerServices],
+  },
 ];
 
 /**
