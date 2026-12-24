@@ -5,6 +5,36 @@ import { CONTRACTOR_REGISTRATION_APPS, matchPolicy } from "./policies.js";
 import { PLATFORM_ACCESS, erpMutatePermissions, erpViewPermissions, mesAdminWritePermissions, mesMutatePermissions, mesViewPermissions, productionAdminWritePermissions, productionMutatePermissions, productionViewPermissions, scmViewPermissions } from "./service-permissions.js";
 
 describe("gateway policies", () => {
+  it("lets every signed-in member of staff reach their own HR, and nothing more", () => {
+    // Ordinary staff hold no erp.* codename; iag-erp decides these per caller.
+    for (const [path, method] of [
+      ["/api/v1/erp/api/v1/me/desk", "GET"],
+      ["/api/v1/erp/api/v1/me/employee", "GET"],
+      ["/api/v1/erp/api/v1/me/leave-requests", "POST"],
+      ["/api/v1/erp/api/v1/me/leave-requests/abc/cancel", "POST"],
+      ["/api/v1/erp/api/v1/me/clock-in", "POST"],
+      ["/api/v1/erp/api/v1/me/details", "PATCH"],
+      ["/api/v1/erp/api/v1/staff-requests", "GET"],
+      ["/api/v1/erp/api/v1/staff-requests", "POST"],
+      ["/api/v1/erp/api/v1/staff-requests/abc/withdraw", "POST"],
+      ["/api/v1/erp/api/v1/hr-settings", "GET"],
+      ["/api/v1/erp/api/v1/staff-payments/mode", "GET"],
+    ] as const) {
+      const policy = matchPolicy(path, method);
+      assert.equal(policy?.authenticated, true, `${method} ${path}`);
+      assert.equal(policy?.permissions, undefined, `${method} ${path}`);
+      assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.erp], `${method} ${path}`);
+    }
+    // Everything else keeps the HR pre-filter: changing settings, other
+    // people's records, look-alike prefixes.
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/hr-settings", "PATCH")?.permissions, erpMutatePermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/leave-requests", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/attendance/clock-in", "POST")?.permissions, erpMutatePermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/members", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/staff-requestsx", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/staff-payments/modes", "GET")?.permissions, erpViewPermissions);
+  });
+
   it("proxied paths without policy are identifiable", () => {
     assert.equal(isProxiedPath("/api/v1/accounts/v1/ledgers"), true);
     assert.equal(isProxiedPath("/health"), false);
