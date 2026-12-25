@@ -75,6 +75,46 @@ export const CONTRACTOR_REGISTRATION_APPS = [
   "iag-contract-manager",
 ] as const;
 
+/**
+ * Stored approval chains (platform-go chainstore, behind each service's
+ * APPROVAL_CHAINS_FROM_DB switch). Every service serves the same API:
+ *
+ *   {base}/approval-chains[/:chain]   read: any signed-in user, so any app can
+ *                                     draw a request's steps
+ *   {base}/admin/approval-chains/...  list, draft, confirm, drop, history
+ *
+ * The admin routes are the iag-admin "Approval chains" screen's, so they do not
+ * require the service's platform-access gate: a platform admin edits every
+ * service's chains from one place. The gateway lets in holders of the
+ * service's manage permission or of the money-chain confirm permission; the
+ * service itself decides which of its routes each may use (only the confirm
+ * permission confirms a money chain, and never by the person who drafted it).
+ */
+export const CONFIRM_MONEY_APPROVAL_CHAINS = "finance.confirm_money_approval_chains";
+
+export const APPROVAL_CHAIN_ROUTES: readonly { base: string; manage: string; progress?: boolean }[] = [
+  { base: "/api/v1/procurement/api/v1", manage: "procurement.manage_approval_chains" },
+  { base: "/api/v1/contract-management/v1", manage: "contracts.manage_approval_chains" },
+  { base: "/api/v1/contract-management/v1/governance", manage: "contracts.manage_approval_chains" },
+  { base: "/api/v1/finance/v1", manage: "finance.manage_approval_chains" },
+  { base: "/api/v1/erp/api/v1", manage: "erp.manage_approval_chains" },
+  { base: "/api/v1/warehouse/api/v1", manage: "warehouse.manage_approval_chains" },
+  { base: "/api/v1/crm/v1", manage: "approval_chains.manage" },
+  { base: "/api/v1/quality-control/api/v1", manage: "qc.manage_approval_chains" },
+  { base: "/api/v1/dms/v1", manage: "dms.manage_approval_chains" },
+  { base: "/api/v1/fleet/api", manage: "fleet.manage_approval_chains", progress: true },
+  { base: "/api/v1/mes/api/v1", manage: "mes.manage_approval_chains", progress: true },
+];
+
+function approvalChainPolicies(r: { base: string; manage: string; progress?: boolean }): RoutePolicy[] {
+  return [
+    { prefix: `${r.base}/admin/approval-chains`, permissions: [r.manage, CONFIRM_MONEY_APPROVAL_CHAINS] },
+    { prefix: `${r.base}/approval-chains`, methods: ["GET", "HEAD"], authenticated: true },
+    // Fleet and maintenance also serve a request's walk through its steps.
+    ...(r.progress ? [{ prefix: `${r.base}/approval-progress`, methods: ["GET", "HEAD"], authenticated: true }] : []),
+  ];
+}
+
 export const routePolicies: RoutePolicy[] = [
   { prefix: "/health", public: true },
   { prefix: "/api/v1/authentication/oauth/token", public: true },
@@ -823,6 +863,7 @@ export const routePolicies: RoutePolicy[] = [
     prefix: "/api/v1/users/v1",
     requireAllPermissions: [PLATFORM_ACCESS.users],
   },
+  ...APPROVAL_CHAIN_ROUTES.flatMap(approvalChainPolicies),
   // Tool settings reports for IAG Admin's tool pages (GET only; the services
   // serve nothing else on these paths). Each mirrors the permission the
   // service itself checks, so the gateway refuses what the service would,
