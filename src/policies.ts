@@ -22,6 +22,22 @@ import {
   scmViewPermissions,
 } from "./service-permissions.js";
 
+/**
+ * iag-erp routes every signed-in member of staff may reach (see the policy
+ * entries below). Keep in step with iag-erp's router: each one either acts on
+ * the caller's own staff record or decides per caller in its store.
+ */
+export const ERP_SELF_SERVICE: readonly { prefix: string; methods?: string[] }[] = [
+  { prefix: "/me" },
+  { prefix: "/staff-requests" },
+  { prefix: "/hr-settings", methods: ["GET"] },
+  { prefix: "/staff-payments/mode", methods: ["GET"] },
+  // Company calendar and leave rules: what a person's own balance and
+  // "coming up" are worked out from. iag-erp guards neither.
+  { prefix: "/holidays", methods: ["GET"] },
+  { prefix: "/leave-policies", methods: ["GET"] },
+];
+
 export interface RoutePolicy {
   prefix: string;
   methods?: string[];
@@ -198,6 +214,17 @@ export const routePolicies: RoutePolicy[] = [
   {
     prefix: "/api/v1/finance/v1",
     requireAllPermissions: [PLATFORM_ACCESS.finance],
+  },
+  // Unit settings per app (finance migration 144). Every frontend reads its own
+  // app's settings to fill its unit pickers, and an app's admins edit them, so
+  // the finance platform-access gate above would lock out everyone who is not a
+  // Finance user. Any signed-in caller reaches the finance service, which
+  // answers GET /unit-settings to finance readers, GET /unit-settings/:app to
+  // any signed-in caller, and PUT /unit-settings/:app only to Finance's
+  // stock-item managers or the app's own admin permissions.
+  {
+    prefix: "/api/v1/finance/v1/unit-settings",
+    authenticated: true,
   },
   { prefix: "/api/v1/finance/health", public: true },
   { prefix: "/api/v1/finance/ready", public: true },
@@ -700,6 +727,22 @@ export const routePolicies: RoutePolicy[] = [
     permissions: erpAdminReadPermissions,
     requireAllPermissions: [PLATFORM_ACCESS.erp],
   },
+  // Staff self-service. Ordinary staff hold no erp.* codename (auth's
+  // `employee` group carries none), so the any-of HR lists below refused them
+  // before iag-erp was asked, and an employee could not see their own leave,
+  // send a claim or open their own desk. iag-erp answers these for the person
+  // signed in and decides every action itself: /me/* always acts on the
+  // caller's own staff record, and the staff-request desk works out from the
+  // caller's grants and team what they may see and decide. Signing in to HR
+  // (platform.access_erp) is the gate here.
+  ...ERP_SELF_SERVICE.map(
+    ({ prefix, methods }): RoutePolicy => ({
+      prefix: `/api/v1/erp/api/v1${prefix}`,
+      ...(methods ? { methods } : {}),
+      authenticated: true,
+      requireAllPermissions: [PLATFORM_ACCESS.erp],
+    }),
+  ),
   {
     prefix: "/api/v1/erp/api/v1",
     methods: ["POST", "PUT", "PATCH", "DELETE"],
@@ -734,6 +777,42 @@ export const routePolicies: RoutePolicy[] = [
   {
     prefix: "/api/v1/security/api/v1",
     requireAllPermissions: [PLATFORM_ACCESS.security],
+  },
+  /**
+   * iag-access-devices: platform gate only — the service enforces access.*
+   * RBAC. People only, under /api/v1: the device endpoint (/iclock, /hik) has
+   * no policy here, so the gateway refuses it; devices use the service's own
+   * domain.
+   */
+  { prefix: "/api/v1/access/health", public: true },
+  { prefix: "/api/v1/access/ready", public: true },
+  {
+    prefix: "/api/v1/access/api/v1",
+    requireAllPermissions: [PLATFORM_ACCESS.accessDevices],
+  },
+  /**
+   * iag-support — staff support tickets. Everyone signed in with the platform
+   * gate may raise and follow their own tickets; the admin queue needs the
+   * view/manage codename on top of the gate.
+   */
+  { prefix: "/api/v1/support/health", public: true },
+  { prefix: "/api/v1/support/ready", public: true },
+  {
+    prefix: "/api/v1/support/v1/admin",
+    methods: ["GET"],
+    permissions: ["support.view_tickets"],
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
+  {
+    prefix: "/api/v1/support/v1/admin",
+    methods: ["POST", "PUT", "PATCH", "DELETE"],
+    permissions: ["support.manage_tickets"],
+    requireAllPermissions: [PLATFORM_ACCESS.support],
+  },
+  {
+    prefix: "/api/v1/support/v1",
+    authenticated: true,
+    requireAllPermissions: [PLATFORM_ACCESS.support],
   },
   { prefix: "/api/v1/quality-control/health", public: true },
   { prefix: "/api/v1/quality-control/ready", public: true },
@@ -785,6 +864,53 @@ export const routePolicies: RoutePolicy[] = [
     requireAllPermissions: [PLATFORM_ACCESS.users],
   },
   ...APPROVAL_CHAIN_ROUTES.flatMap(approvalChainPolicies),
+  // Tool settings reports for IAG Admin's tool pages (GET only; the services
+  // serve nothing else on these paths). Each mirrors the permission the
+  // service itself checks, so the gateway refuses what the service would,
+  // instead of falling through to the service-wide read rule.
+  {
+    prefix: "/api/v1/procurement/api/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.view_api_log"],
+    requireAllPermissions: [PLATFORM_ACCESS.procurement],
+  },
+  {
+    prefix: "/api/v1/fleet/api/admin/settings",
+    methods: ["GET"],
+    permissions: ["fleet.view_audit_entry"],
+    requireAllPermissions: [PLATFORM_ACCESS.fleet],
+  },
+  {
+    prefix: "/api/v1/machine-control/api/settings",
+    methods: ["GET"],
+    permissions: ["machine_control.manage_agents"],
+    requireAllPermissions: [PLATFORM_ACCESS.machineControl],
+  },
+  {
+    prefix: "/api/v1/project-management/api/v1/admin/settings",
+    methods: ["GET"],
+    requireStaff: true,
+    permissions: ["pm.admin"],
+    requireAllPermissions: [PLATFORM_ACCESS.projectManagement],
+  },
+  {
+    prefix: "/api/v1/contract-management/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.read"],
+    requireAllPermissions: [PLATFORM_ACCESS.contractManagement],
+  },
+  {
+    prefix: "/api/v1/traceability/api/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["audit.view_api_log"],
+    requireAllPermissions: [PLATFORM_ACCESS.traceability],
+  },
+  {
+    prefix: "/api/v1/farmer-services/v1/admin/settings",
+    methods: ["GET"],
+    permissions: ["farmer_services.view_settings"],
+    requireAllPermissions: [PLATFORM_ACCESS.farmerServices],
+  },
 ];
 
 /**

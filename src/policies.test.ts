@@ -5,6 +5,75 @@ import { CONTRACTOR_REGISTRATION_APPS, matchPolicy } from "./policies.js";
 import { PLATFORM_ACCESS, erpMutatePermissions, erpViewPermissions, mesAdminWritePermissions, mesMutatePermissions, mesViewPermissions, productionAdminWritePermissions, productionMutatePermissions, productionViewPermissions, scmViewPermissions } from "./service-permissions.js";
 
 describe("gateway policies", () => {
+  it("guards every tool settings report like the service's own admin reads", () => {
+    // IAG Admin's tool pages read GET .../settings from each service. None may
+    // fall through to a service-wide read rule that any tool user passes.
+    const reports = [
+      "/api/v1/production/api/v1/admin/settings",
+      "/api/v1/finance/v1/admin/settings",
+      "/api/v1/warehouse/api/v1/admin/settings",
+      "/api/v1/procurement/api/v1/admin/settings",
+      "/api/v1/fleet/api/admin/settings",
+      "/api/v1/erp/api/v1/admin/settings",
+      "/api/v1/mes/api/v1/admin/settings",
+      "/api/v1/quality-control/api/v1/admin/settings",
+      "/api/v1/machine-control/api/settings",
+      "/api/v1/dms/v1/admin/settings",
+      "/api/v1/crm/v1/admin/settings",
+      "/api/v1/project-management/api/v1/admin/settings",
+      "/api/v1/contract-management/v1/admin/settings",
+      "/api/v1/authentication/v1/admin/settings",
+      "/api/v1/notifications/v1/admin/tool-settings",
+      "/api/v1/traceability/api/v1/admin/settings",
+      "/api/v1/supply-chain/api/v1/admin/tool-settings",
+      "/api/v1/farmer-services/v1/admin/settings",
+    ];
+    for (const path of reports) {
+      const policy = matchPolicy(path, "GET");
+      assert.ok(policy, path);
+      assert.match(policy.prefix, /\/(admin|settings)/, `${path} matched ${policy.prefix}`);
+      assert.ok(
+        policy.requireAdmin || (policy.permissions?.length ?? 0) > 0 || policy.requireStaff,
+        `${path} is not admin-guarded`,
+      );
+      assert.notEqual(policy.authenticated, true, path);
+    }
+  });
+
+  it("lets every signed-in member of staff reach their own HR, and nothing more", () => {
+    // Ordinary staff hold no erp.* codename; iag-erp decides these per caller.
+    for (const [path, method] of [
+      ["/api/v1/erp/api/v1/me/desk", "GET"],
+      ["/api/v1/erp/api/v1/me/employee", "GET"],
+      ["/api/v1/erp/api/v1/me/leave-requests", "POST"],
+      ["/api/v1/erp/api/v1/me/leave-requests/abc/cancel", "POST"],
+      ["/api/v1/erp/api/v1/me/clock-in", "POST"],
+      ["/api/v1/erp/api/v1/me/details", "PATCH"],
+      ["/api/v1/erp/api/v1/staff-requests", "GET"],
+      ["/api/v1/erp/api/v1/staff-requests", "POST"],
+      ["/api/v1/erp/api/v1/staff-requests/abc/withdraw", "POST"],
+      ["/api/v1/erp/api/v1/hr-settings", "GET"],
+      ["/api/v1/erp/api/v1/staff-payments/mode", "GET"],
+      ["/api/v1/erp/api/v1/holidays", "GET"],
+      ["/api/v1/erp/api/v1/leave-policies", "GET"],
+    ] as const) {
+      const policy = matchPolicy(path, method);
+      assert.equal(policy?.authenticated, true, `${method} ${path}`);
+      assert.equal(policy?.permissions, undefined, `${method} ${path}`);
+      assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.erp], `${method} ${path}`);
+    }
+    // Everything else keeps the HR pre-filter: changing settings, other
+    // people's records, look-alike prefixes.
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/hr-settings", "PATCH")?.permissions, erpMutatePermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/leave-requests", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/attendance/clock-in", "POST")?.permissions, erpMutatePermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/members", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/staff-requestsx", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/staff-payments/modes", "GET")?.permissions, erpViewPermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/holidays", "POST")?.permissions, erpMutatePermissions);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/leave-policies", "PUT")?.permissions, erpMutatePermissions);
+  });
+
   it("proxied paths without policy are identifiable", () => {
     assert.equal(isProxiedPath("/api/v1/accounts/v1/ledgers"), true);
     assert.equal(isProxiedPath("/health"), false);
@@ -47,6 +116,21 @@ describe("gateway policies", () => {
     assert.equal(own?.public, undefined);
     assert.equal(own?.authenticated, true);
     assert.equal(matchPolicy("/api/v1/authentication/v1/admin/users/u1/mfa", "DELETE")?.requireAdmin, true);
+  });
+
+  it("lets any signed-in user reach Finance's per-app unit settings, and keeps the rest behind finance access", () => {
+    for (const [path, method] of [
+      ["/api/v1/finance/v1/unit-settings", "GET"],
+      ["/api/v1/finance/v1/unit-settings/inventory", "GET"],
+      ["/api/v1/finance/v1/unit-settings/inventory", "PUT"],
+    ] as const) {
+      const policy = matchPolicy(path, method);
+      assert.equal(policy?.authenticated, true, `${method} ${path}`);
+      assert.equal(policy?.requireAllPermissions, undefined, `${method} ${path}`);
+    }
+    // Everything else under /v1 still needs Finance platform access.
+    assert.deepEqual(matchPolicy("/api/v1/finance/v1/units", "GET")?.requireAllPermissions, [PLATFORM_ACCESS.finance]);
+    assert.deepEqual(matchPolicy("/api/v1/finance/v1/unit-settingsx", "GET")?.requireAllPermissions, [PLATFORM_ACCESS.finance]);
   });
 
   it("matches public supply-chain QR", () => {
@@ -231,6 +315,77 @@ describe("site security upstream", () => {
   it("leaves health and ready public", () => {
     assert.equal(matchPolicy("/api/v1/security/health", "GET")?.public, true);
     assert.equal(matchPolicy("/api/v1/security/ready", "GET")?.public, true);
+  });
+});
+
+describe("access devices upstream", () => {
+  it("gates the apps' API on platform.access_access_devices only", () => {
+    for (const method of ["GET", "POST", "PATCH"]) {
+      const policy = matchPolicy("/api/v1/access/api/v1/devices", method);
+      assert.ok(policy, `${method} must have a policy`);
+      assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.accessDevices]);
+      assert.equal(PLATFORM_ACCESS.accessDevices, "platform.access_access_devices");
+      assert.equal(policy?.permissions, undefined, "fine-grained access.* RBAC lives in the service");
+      assert.notEqual(policy?.public, true);
+    }
+  });
+
+  it("refuses the device endpoint: devices post to the service's own domain", () => {
+    assert.equal(matchPolicy("/api/v1/access/iclock/cdata", "POST"), undefined);
+    assert.equal(matchPolicy("/api/v1/access/hik/events/token", "POST"), undefined);
+  });
+
+  it("leaves health and ready public", () => {
+    assert.equal(matchPolicy("/api/v1/access/health", "GET")?.public, true);
+    assert.equal(matchPolicy("/api/v1/access/ready", "GET")?.public, true);
+  });
+});
+
+describe("support upstream", () => {
+  const gate = [PLATFORM_ACCESS.support];
+
+  it("has the gate name the auth service registers", () => {
+    assert.equal(PLATFORM_ACCESS.support, "platform.access_support");
+  });
+
+  it("lets any signed-in person with the gate raise and follow tickets", () => {
+    for (const [method, path] of [
+      ["POST", "/api/v1/support/v1/tickets"],
+      ["GET", "/api/v1/support/v1/my/tickets"],
+      ["GET", "/api/v1/support/v1/my/tickets/ST-0001"],
+      ["POST", "/api/v1/support/v1/my/tickets/ST-0001/comments"],
+    ]) {
+      const policy = matchPolicy(path, method);
+      assert.ok(policy, `${method} ${path} must have a policy`);
+      assert.equal(policy?.authenticated, true);
+      assert.deepEqual(policy?.requireAllPermissions, gate);
+      assert.equal(policy?.permissions, undefined, "no staff permission to raise a ticket");
+      assert.notEqual(policy?.public, true);
+    }
+  });
+
+  it("needs view to read the queue and manage to change it, both with the gate", () => {
+    for (const path of [
+      "/api/v1/support/v1/admin/tickets",
+      "/api/v1/support/v1/admin/tickets/ST-0001",
+      "/api/v1/support/v1/admin/summary",
+      "/api/v1/support/v1/admin/settings",
+    ]) {
+      const policy = matchPolicy(path, "GET");
+      assert.deepEqual(policy?.permissions, ["support.view_tickets"], path);
+      assert.deepEqual(policy?.requireAllPermissions, gate, path);
+    }
+    for (const method of ["POST", "PATCH", "PUT", "DELETE"]) {
+      const policy = matchPolicy("/api/v1/support/v1/admin/tickets/ST-0001", method);
+      assert.deepEqual(policy?.permissions, ["support.manage_tickets"], method);
+      assert.deepEqual(policy?.requireAllPermissions, gate, method);
+    }
+  });
+
+  it("leaves health and ready public and refuses anything outside /v1", () => {
+    assert.equal(matchPolicy("/api/v1/support/health", "GET")?.public, true);
+    assert.equal(matchPolicy("/api/v1/support/ready", "GET")?.public, true);
+    assert.equal(matchPolicy("/api/v1/support/other", "GET"), undefined);
   });
 });
 

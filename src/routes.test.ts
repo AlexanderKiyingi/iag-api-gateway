@@ -140,6 +140,26 @@ describe("gateway upstream routing", () => {
     }
   });
 
+  it("registers iag-access-devices on UPSTREAM_ACCESS_DEVICES", () => {
+    const route = upstreamRoutes["/api/v1/access"];
+    assert.ok(route, "missing /api/v1/access upstream");
+    assert.equal(route.envKey, "UPSTREAM_ACCESS_DEVICES");
+    assert.equal(route.rewritePrefix, "/");
+    if (!process.env.UPSTREAM_ACCESS_DEVICES) {
+      assert.equal(route.upstream, "http://127.0.0.1:4015");
+    }
+  });
+
+  it("registers iag-support on UPSTREAM_SUPPORT", () => {
+    const route = upstreamRoutes["/api/v1/support"];
+    assert.ok(route, "missing /api/v1/support upstream");
+    assert.equal(route.envKey, "UPSTREAM_SUPPORT");
+    assert.equal(route.rewritePrefix, "/");
+    if (!process.env.UPSTREAM_SUPPORT) {
+      assert.equal(route.upstream, "http://127.0.0.1:4016");
+    }
+  });
+
   it("prefers the fleet IoT ingest route over the fleet catch-all", () => {
     const matched = matchUpstreamRoute("/api/v1/fleet/api/iot/pings");
     assert.equal(matched?.prefix, "/api/v1/fleet/api/iot/pings");
