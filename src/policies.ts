@@ -669,6 +669,15 @@ export const routePolicies: RoutePolicy[] = [
     requireAllPermissions: [PLATFORM_ACCESS.mes],
   },
   {
+    // The Maintenance app's activity log. Everyone who uses the app must be
+    // able to record an error, so this asks only for access to it; the service
+    // takes the person from the token.
+    prefix: "/api/v1/mes/api/v1/activity",
+    methods: ["POST"],
+    authenticated: true,
+    requireAllPermissions: [PLATFORM_ACCESS.mes],
+  },
+  {
     prefix: "/api/v1/mes/api/v1",
     methods: ["POST", "PUT", "PATCH", "DELETE"],
     permissions: mesMutatePermissions,

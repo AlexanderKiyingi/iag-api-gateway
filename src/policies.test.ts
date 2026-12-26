@@ -258,6 +258,16 @@ describe("gateway policies", () => {
     assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.production]);
   });
 
+  it("lets every Maintenance user record activity, view-only ones included", () => {
+    const post = matchPolicy("/api/v1/mes/api/v1/activity", "POST");
+    assert.equal(post?.authenticated, true);
+    assert.equal(post?.permissions, undefined);
+    assert.deepEqual(post?.requireAllPermissions, [PLATFORM_ACCESS.mes]);
+    // Reading keeps the ordinary view rule, and other writes keep theirs.
+    assert.ok(matchPolicy("/api/v1/mes/api/v1/activity", "GET")?.permissions?.length);
+    assert.ok(matchPolicy("/api/v1/mes/api/v1/work-orders", "POST")?.permissions?.length);
+  });
+
   it("lets any production user report a client error, and admins read them", () => {
     const post = matchPolicy("/api/v1/production/api/v1/audit/client-events", "POST");
     assert.equal(post?.authenticated, true);
