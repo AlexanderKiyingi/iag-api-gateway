@@ -725,6 +725,14 @@ export const routePolicies: RoutePolicy[] = [
     requireAllPermissions: [PLATFORM_ACCESS.production],
   },
   {
+    // What each machine makes. The Maintenance app's machine page says which
+    // products stop with it, and maintenance holds no production.* codename.
+    prefix: "/api/v1/production/api/v1/machine-products",
+    methods: ["GET"],
+    permissions: [...productionViewPermissions, "production.view_config", "mes.view_plant"],
+    requireAllPermissions: [PLATFORM_ACCESS.production],
+  },
+  {
     prefix: "/api/v1/production/api/v1",
     permissions: productionViewPermissions,
     requireAllPermissions: [PLATFORM_ACCESS.production],

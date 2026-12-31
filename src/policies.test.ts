@@ -252,6 +252,16 @@ describe("gateway policies", () => {
     assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.production]);
   });
 
+  it("lets maintenance read what each machine makes, and nothing else of production", () => {
+    const list = "/api/v1/production/api/v1/machine-products";
+    const read = matchPolicy(list, "GET");
+    assert.ok(read?.permissions?.includes("mes.view_plant"));
+    assert.ok(productionViewPermissions.every((p) => read?.permissions?.includes(p)));
+    assert.deepEqual(read?.requireAllPermissions, [PLATFORM_ACCESS.production]);
+    assert.deepEqual(matchPolicy(`${list}/PKA-01`, "PUT")?.permissions, productionMutatePermissions);
+    assert.deepEqual(matchPolicy("/api/v1/production/api/v1/machines", "GET")?.permissions, productionViewPermissions);
+  });
+
   it("matches production mutate permissions on production POST API", () => {
     const policy = matchPolicy("/api/v1/production/api/v1/production-runs", "POST");
     assert.deepEqual(policy?.permissions, productionMutatePermissions);
