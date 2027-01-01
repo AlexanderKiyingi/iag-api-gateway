@@ -38,6 +38,14 @@ export const ERP_SELF_SERVICE: readonly { prefix: string; methods?: string[] }[]
   { prefix: "/leave-policies", methods: ["GET"] },
 ];
 
+/**
+ * What iag-erp keeps for every IAG app, not only HR: each app's settings, its
+ * change history and a person's half-filled forms. The people of those apps
+ * need no HR access; iag-erp checks who may change an app's settings or read
+ * its history, and serves drafts to their owner only.
+ */
+const ERP_FOR_EVERY_APP = ["/app-settings", "/app-changes", "/me/form-drafts", "/me/app-changes"];
+
 export interface RoutePolicy {
   prefix: string;
   methods?: string[];
@@ -760,6 +768,15 @@ export const routePolicies: RoutePolicy[] = [
       requireAllPermissions: [PLATFORM_ACCESS.erp],
     }),
   ),
+  ...ERP_FOR_EVERY_APP.map(
+    (prefix): RoutePolicy => ({ prefix: `/api/v1/erp/api/v1${prefix}`, authenticated: true }),
+  ),
+  // The Auditor app's registers; iag-erp checks the same permissions per action.
+  {
+    prefix: "/api/v1/erp/api/v1/audit",
+    permissions: ["auditing.view", "auditing.manage"],
+    requireAllPermissions: [PLATFORM_ACCESS.erp],
+  },
   {
     prefix: "/api/v1/erp/api/v1",
     methods: ["POST", "PUT", "PATCH", "DELETE"],
