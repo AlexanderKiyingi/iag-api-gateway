@@ -729,7 +729,7 @@ export const routePolicies: RoutePolicy[] = [
     // products stop with it, and maintenance holds no production.* codename.
     prefix: "/api/v1/production/api/v1/machine-products",
     methods: ["GET"],
-    permissions: [...productionViewPermissions, "production.view_config", "mes.view_plant"],
+    permissions: [...productionViewPermissions, "mes.view_plant"],
     requireAllPermissions: [PLATFORM_ACCESS.production],
   },
   {
