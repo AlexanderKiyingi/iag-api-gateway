@@ -25,6 +25,11 @@ RUN pnpm run build
 FROM node:22-alpine
 WORKDIR /app
 RUN apk add --no-cache wget
+# The gateway is started with node alone. The package managers in the base image
+# are never used here and bring their own dependencies, with their own faults.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+  /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production
 
 COPY --from=build /app/dist ./dist
