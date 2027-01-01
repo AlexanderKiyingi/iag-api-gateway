@@ -97,11 +97,16 @@ export const mesMutatePermissions = [
   "mes.manage_iot_device",
 ];
 
+// Any-of: an administrator can make a role with just one of these, so each
+// list names every permission the service checks for that kind of request.
 export const productionViewPermissions = [
   "production.view_overview",
   "production.view_run",
   "production.view_schedule",
   "production.view_shift",
+  "production.view_config",
+  "production.change_shift_setup",
+  "production.delete_shift_setup",
 ];
 
 export const productionMutatePermissions = [
@@ -109,6 +114,10 @@ export const productionMutatePermissions = [
   "production.change_run",
   "production.change_schedule",
   "production.change_shift",
+  "production.delete_shift_data",
+  "production.change_shift_setup",
+  "production.delete_shift_setup",
+  "production.change_config",
 ];
 
 export const productionAdminWritePermissions = [
