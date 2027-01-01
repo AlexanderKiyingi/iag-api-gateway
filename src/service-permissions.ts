@@ -90,6 +90,9 @@ export const mesMutatePermissions = [
   "mes.change_work_order",
   "mes.complete_work_order",
   "mes.add_downtime",
+  // Reporting a fault is all a maintenance requester may do; without it here
+  // that role is refused before MES can decide.
+  "mes.report_fault",
   "mes.change_shift",
   "mes.ack_alert",
   "mes.change_ai",
