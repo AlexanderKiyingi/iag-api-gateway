@@ -36,4 +36,6 @@ EXPOSE 8080
 ENV PORT=8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
   CMD sh -c 'wget -q -O /dev/null "http://127.0.0.1:${PORT}/ready" || exit 1'
+# The image's own "node" user; numeric, so Kubernetes can check it is not root.
+USER 1000
 CMD ["node", "dist/main.js"]
