@@ -314,6 +314,9 @@ export const procurementViewPermissions = [
   "procurement.view_inbox",
   "procurement.view_own_po",
   "procurement.view_own_invoice",
+  // Whoever records receipts reads the order being received; the service
+  // shows them orders and items only.
+  "procurement.add_grn",
   "audit.view_api_log",
 ];
 
