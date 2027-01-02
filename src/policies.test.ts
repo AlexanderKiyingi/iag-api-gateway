@@ -74,6 +74,28 @@ describe("gateway policies", () => {
     assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/leave-policies", "PUT")?.permissions, erpMutatePermissions);
   });
 
+  it("lets every app reach what iag-erp keeps for it, without HR access", () => {
+    for (const [path, method] of [
+      ["/app-settings", "GET"],
+      ["/app-settings/divisions", "PUT"],
+      ["/app-changes", "GET"],
+      ["/me/form-drafts", "PUT"],
+      ["/me/form-drafts/abc", "DELETE"],
+      ["/me/app-changes", "POST"],
+    ] as const) {
+      const policy = matchPolicy(`/api/v1/erp/api/v1${path}`, method);
+      assert.equal(policy?.authenticated, true, path);
+      assert.equal(policy?.requireAllPermissions ?? policy?.permissions, undefined, path);
+    }
+    // The HR app's own settings, and the rest of /me, still need HR access.
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/me/desk", "GET")?.requireAllPermissions, [PLATFORM_ACCESS.erp]);
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/app-settingsx", "GET")?.permissions, erpViewPermissions);
+    for (const method of ["GET", "POST", "PATCH"]) {
+      assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/audit/findings", method)?.permissions, ["auditing.view", "auditing.manage"]);
+    }
+    assert.deepEqual(matchPolicy("/api/v1/erp/api/v1/audit-trail", "GET")?.permissions, erpViewPermissions);
+  });
+
   it("proxied paths without policy are identifiable", () => {
     assert.equal(isProxiedPath("/api/v1/accounts/v1/ledgers"), true);
     assert.equal(isProxiedPath("/health"), false);
