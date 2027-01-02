@@ -361,6 +361,20 @@ export const routePolicies: RoutePolicy[] = [
     requireAllPermissions: [PLATFORM_ACCESS.procurement],
   },
   { prefix: "/api/v1/procurement/api/v1/auth/me", authenticated: true },
+  // Purchase requests from any member of staff, in any app, and their own
+  // department's approval of them. Procurement checks who may ask
+  // (procurement.request_purchase) and who approves for which department.
+  {
+    prefix: "/api/v1/procurement/api/v1/requests",
+    requireAllPermissions: [PLATFORM_ACCESS.procurement],
+  },
+  // How much each person or role may approve. Finance's approval managers set
+  // Procurement's limits and Procurement's set Finance's, so neither list asks
+  // for access to the other tool.
+  ...["/api/v1/procurement/api/v1", "/api/v1/finance/v1"].map((base) => ({
+    prefix: `${base}/approval-limits`,
+    permissions: ["procurement.manage_approval_chains", "finance.manage_approval_chains"],
+  })),
   {
     prefix: "/api/v1/procurement/api/v1/admin/audit-logs",
     permissions: ["audit.view_api_log"],

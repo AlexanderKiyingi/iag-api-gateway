@@ -349,6 +349,19 @@ export const procurementMutatePermissions = [
   "procurement.change_contract",
   "procurement.delete_contract",
   "procurement.emit_notification",
+  // Someone who only approves or only sets the rules changes nothing else, but
+  // must still reach the service, which checks each of these on its own route.
+  "procurement.approve_requisition_tier1",
+  "procurement.approve_requisition_tier2",
+  "procurement.approve_requisition_tier3",
+  "procurement.approve_purchase_order_tier1",
+  "procurement.approve_purchase_order_tier2",
+  "procurement.approve_purchase_order_tier3",
+  "procurement.approve_invoice",
+  "procurement.approve_supplier_return",
+  "procurement.manage_approval_chains",
+  "procurement.manage_budget_period",
+  "procurement.manage_supplier_settings",
 ];
 
 export const scmViewPermissions = [

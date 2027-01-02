@@ -118,6 +118,31 @@ describe("gateway policies", () => {
     }
   });
 
+  it("lets any member of staff ask for a purchase and their department approve it", () => {
+    for (const [path, method] of [
+      ["requests", "POST"],
+      ["requests/mine", "GET"],
+      ["requests/department", "GET"],
+      ["requests/r1/department-approve", "POST"],
+    ] as const) {
+      const policy = matchPolicy(`/api/v1/procurement/api/v1/${path}`, method);
+      assert.deepEqual(policy?.requireAllPermissions, [PLATFORM_ACCESS.procurement], path);
+      assert.equal(policy?.permissions, undefined, path);
+    }
+    // Everything else there still asks for a Procurement permission.
+    assert.ok(matchPolicy("/api/v1/procurement/api/v1/requisitions", "POST")?.permissions?.length);
+  });
+
+  it("lets Finance and Procurement set each other's approval limits, and nobody else", () => {
+    for (const base of ["/api/v1/procurement/api/v1", "/api/v1/finance/v1"]) {
+      for (const [path, method] of [["", "GET"], ["", "PUT"], ["/l1", "DELETE"]] as const) {
+        const policy = matchPolicy(`${base}/approval-limits${path}`, method);
+        assert.deepEqual(policy?.permissions, ["procurement.manage_approval_chains", "finance.manage_approval_chains"]);
+        assert.equal(policy?.requireAllPermissions, undefined);
+      }
+    }
+  });
+
   it("lets the mail server's signed webhook POST through, and nothing else", () => {
     // The notifications service checks the HMAC signature itself.
     assert.equal(matchPolicy("/api/v1/notifications/v1/webhooks/iag-mail", "POST")?.public, true);
